@@ -3374,6 +3374,42 @@ body::before {
     grid-template-columns: repeat(2, 1fr);
 }
 
+.xray-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 14px;
+    font-size: 14px;
+}
+
+.xray-table th,
+.xray-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-color);
+    text-align: left;
+}
+
+.xray-table th {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.xray-table td {
+    font-weight: 600;
+}
+
+.xray-table tr:last-child td {
+    border-bottom: none;
+}
+
+.xray-table .net-down {
+    color: var(--accent-green);
+}
+
+.xray-table .net-up {
+    color: var(--accent-blue);
+}
+
 .xray-quota-warn {
     color: #d97706;
 }

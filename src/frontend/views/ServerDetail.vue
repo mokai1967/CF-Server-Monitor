@@ -181,109 +181,60 @@
         </div>
         <div class="chart-body xray-body">
           <template v-if="xrayStats">
-            <div class="xray-stats-row">
-              <div class="xray-stat">
-                <div class="xray-stat-label">{{ trans.xraySession || '本次会话' }} · {{ trans.xrayDownlink || '下行' }}</div>
-                <div class="xray-stat-value net-down">{{ formatBytes(xrayStats.latest?.downlink || 0) }}</div>
-              </div>
-              <div class="xray-stat">
-                <div class="xray-stat-label">{{ trans.xraySession || '本次会话' }} · {{ trans.xrayUplink || '上行' }}</div>
-                <div class="xray-stat-value net-up">{{ formatBytes(xrayStats.latest?.uplink || 0) }}</div>
-              </div>
-              <div class="xray-stat">
-                <div class="xray-stat-label">{{ trans.xrayWindowTotal || '区间累计' }} · {{ trans.xrayDownlink || '下行' }}</div>
-                <div class="xray-stat-value net-down">{{ formatBytes(xrayStats.total_down || 0) }}</div>
-              </div>
-              <div class="xray-stat">
-                <div class="xray-stat-label">{{ trans.xrayWindowTotal || '区间累计' }} · {{ trans.xrayUplink || '上行' }}</div>
-                <div class="xray-stat-value net-up">{{ formatBytes(xrayStats.total_up || 0) }}</div>
-              </div>
-            </div>
-            <div class="xray-stats-row two-col">
-              <div class="xray-stat" v-if="xrayStats.device_count != null">
-                <div class="xray-stat-label">{{ trans.xrayOnlineDevices || '在线设备' }} · {{ trans.xrayDevicesEstimate || '按最近 5 分钟不同 IP 估算' }}</div>
-                <div class="xray-stat-value">{{ xrayStats.device_count }} {{ trans.xrayDevicesUnit || '台' }}</div>
-              </div>
-              <div class="xray-stat" v-if="xrayStats.monthly_tx != null">
-                <div class="xray-stat-label">{{ trans.xrayMonthlyUsed || '本月已用' }}</div>
-                <div class="xray-stat-value" :class="monthlyQuotaClass">{{ formatBytes(xrayStats.monthly_tx) }} / 1024 GB（{{ xrayStats.used_percent }}%）<span v-if="xrayStats.over_quota"> · {{ trans.xrayOverQuota || '已超上限' }}</span></div>
-              </div>
-            </div>
+            <table class="xray-table">
+              <thead><tr><th></th><th>下载</th><th>上传</th></tr></thead>
+              <tbody>
+                <tr><td>当前会话</td><td class="net-down">{{ formatBytes(xrayStats.latest?.downlink || 0) }}</td><td class="net-up">{{ formatBytes(xrayStats.latest?.uplink || 0) }}</td></tr>
+                <tr><td>区间累计</td><td class="net-down">{{ formatBytes(xrayStats.total_down || 0) }}</td><td class="net-up">{{ formatBytes(xrayStats.total_up || 0) }}</td></tr>
+                <tr v-if="xrayStats.monthly_tx != null"><td>本月已用</td><td colspan="2" :class="monthlyQuotaClass">{{ formatBytes(xrayStats.monthly_tx) }} / 1024 GB（{{ xrayStats.used_percent }}%）<span v-if="xrayStats.over_quota"> · {{ trans.xrayOverQuota || '已超上限' }}</span></td></tr>
+                <tr v-if="xrayStats.device_count != null"><td>在线设备</td><td colspan="2">{{ xrayStats.device_count }} {{ trans.xrayDevicesUnit || '台' }}</td></tr>
+              </tbody>
+            </table>
             <div class="xray-note" v-if="xrayStats.device_count != null || xrayStats.monthly_tx != null">{{ trans.xrayDevicesNote || '' }}<span v-if="xrayStats.monthly_tx != null"> · {{ trans.xrayMonthlyScope || '' }}</span></div>
-            <div class="xray-stats-row two-col" v-if="xrayStats.users">
-              <div class="xray-stat">
-                <div class="xray-stat-label">{{ trans.xrayDeviceMac || 'Mac' }} · {{ trans.xrayMonthlyUsed || '本月已用' }}</div>
-                <div class="xray-stat-value">↓ {{ formatBytes(xrayStats.users.mac.down || 0) }} / ↑ {{ formatBytes(xrayStats.users.mac.up || 0) }}</div>
-              </div>
-              <div class="xray-stat" v-if="xrayStats.users.iphone">
-                <div class="xray-stat-label">{{ trans.xrayDeviceIphone || 'iPhone' }} · {{ trans.xrayMonthlyUsed || '本月已用' }}</div>
-                <div class="xray-stat-value" :class="iphoneQuotaClass">{{ formatBytes((xrayStats.users.iphone.down || 0) + (xrayStats.users.iphone.up || 0)) }} / 10 GB（{{ xrayStats.iphone_used_percent }}%）<span v-if="xrayStats.iphone_over_quota"> · {{ trans.xrayOverQuota || '已超上限' }}</span></div>
-              </div>
-            </div>
+            <table class="xray-table" v-if="xrayStats.users">
+              <thead><tr><th>按设备 · 本月</th><th>下载</th><th>上传</th></tr></thead>
+              <tbody>
+                <tr><td>Mac</td><td>↓ {{ formatBytes(xrayStats.users.mac.down || 0) }}</td><td>↑ {{ formatBytes(xrayStats.users.mac.up || 0) }}</td></tr>
+                <tr v-if="xrayStats.users.iphone"><td>iPhone</td><td colspan="2" :class="iphoneQuotaClass">{{ formatBytes((xrayStats.users.iphone.down || 0) + (xrayStats.users.iphone.up || 0)) }} / 10 GB（{{ xrayStats.iphone_used_percent }}%）<span v-if="xrayStats.iphone_over_quota"> · {{ trans.xrayOverQuota || '已超上限' }}</span></td></tr>
+              </tbody>
+            </table>
             <div class="xray-note" v-if="xrayStats.users && xrayStats.users.iphone">{{ trans.xrayUsersNote || '' }}</div>
-            <div class="xray-stats-row two-col" v-if="xrayStats.protocols">
-              <div class="xray-stat">
-                <div class="xray-stat-label">Hysteria2 · {{ trans.xrayMonthlyUsed || '本月已用' }}</div>
-                <div class="xray-stat-value">↓ {{ formatBytes(xrayStats.protocols.hy2.down || 0) }} / ↑ {{ formatBytes(xrayStats.protocols.hy2.up || 0) }}</div>
-              </div>
-              <div class="xray-stat">
-                <div class="xray-stat-label">TUIC · {{ trans.xrayMonthlyUsed || '本月已用' }}</div>
-                <div class="xray-stat-value">↓ {{ formatBytes(xrayStats.protocols.tuic.down || 0) }} / ↑ {{ formatBytes(xrayStats.protocols.tuic.up || 0) }}</div>
-              </div>
-              <div class="xray-stat">
-                <div class="xray-stat-label">AnyTLS · {{ trans.xrayMonthlyUsed || '本月已用' }}</div>
-                <div class="xray-stat-value">↓ {{ formatBytes(xrayStats.protocols.anytls.down || 0) }} / ↑ {{ formatBytes(xrayStats.protocols.anytls.up || 0) }}</div>
-              </div>
-              <div class="xray-stat">
-                <div class="xray-stat-label">Trojan · {{ trans.xrayMonthlyUsed || '本月已用' }}</div>
-                <div class="xray-stat-value">↓ {{ formatBytes(xrayStats.protocols.trojan.down || 0) }} / ↑ {{ formatBytes(xrayStats.protocols.trojan.up || 0) }}</div>
-              </div>
-            </div>
+            <table class="xray-table" v-if="xrayStats.protocols">
+              <thead><tr><th>按协议 · 本月</th><th>下载</th><th>上传</th></tr></thead>
+              <tbody>
+                <tr><td>Hysteria2</td><td>↓ {{ formatBytes(xrayStats.protocols.hy2.down || 0) }}</td><td>↑ {{ formatBytes(xrayStats.protocols.hy2.up || 0) }}</td></tr>
+                <tr><td>TUIC</td><td>↓ {{ formatBytes(xrayStats.protocols.tuic.down || 0) }}</td><td>↑ {{ formatBytes(xrayStats.protocols.tuic.up || 0) }}</td></tr>
+                <tr><td>AnyTLS</td><td>↓ {{ formatBytes(xrayStats.protocols.anytls.down || 0) }}</td><td>↑ {{ formatBytes(xrayStats.protocols.anytls.up || 0) }}</td></tr>
+                <tr><td>Trojan</td><td>↓ {{ formatBytes(xrayStats.protocols.trojan.down || 0) }}</td><td>↑ {{ formatBytes(xrayStats.protocols.trojan.up || 0) }}</td></tr>
+              </tbody>
+            </table>
             <div class="xray-note" v-if="xrayStats.protocols">{{ trans.xrayProtoNote || '' }}</div>
-            <div class="xray-stats-row" v-if="xrayStats.tunnel_latest || xrayStats.tunnel_down != null">
-              <div class="xray-stat" v-if="xrayStats.tunnel_latest">
-                <div class="xray-stat-label">{{ trans.xrayTunnelTraffic || '隧道流量' }} · {{ trans.xraySession || '本次会话' }} · {{ trans.xrayDownlink || '下行' }}</div>
-                <div class="xray-stat-value net-down">{{ formatBytes(xrayStats.tunnel_latest.down || 0) }}</div>
-              </div>
-              <div class="xray-stat" v-if="xrayStats.tunnel_latest">
-                <div class="xray-stat-label">{{ trans.xrayTunnelTraffic || '隧道流量' }} · {{ trans.xraySession || '本次会话' }} · {{ trans.xrayUplink || '上行' }}</div>
-                <div class="xray-stat-value net-up">{{ formatBytes(xrayStats.tunnel_latest.up || 0) }}</div>
-              </div>
-              <div class="xray-stat" v-if="xrayStats.tunnel_down != null">
-                <div class="xray-stat-label">{{ trans.xrayTunnelTraffic || '隧道流量' }} · {{ trans.xrayWindowTotal || '区间累计' }} · {{ trans.xrayDownlink || '下行' }}</div>
-                <div class="xray-stat-value net-down">{{ formatBytes(xrayStats.tunnel_down || 0) }}</div>
-              </div>
-              <div class="xray-stat" v-if="xrayStats.tunnel_up != null">
-                <div class="xray-stat-label">{{ trans.xrayTunnelTraffic || '隧道流量' }} · {{ trans.xrayWindowTotal || '区间累计' }} · {{ trans.xrayUplink || '上行' }}</div>
-                <div class="xray-stat-value net-up">{{ formatBytes(xrayStats.tunnel_up || 0) }}</div>
-              </div>
-              <div class="xray-stat" v-if="xrayStats.tunnel_today_down != null">
-                <div class="xray-stat-label">{{ trans.xrayTunnelTraffic || '隧道流量' }} · {{ trans.xrayTodayTotal || '今日累计' }} · {{ trans.xrayDownlink || '下行' }}</div>
-                <div class="xray-stat-value net-down">{{ formatBytes(xrayStats.tunnel_today_down || 0) }}</div>
-              </div>
-              <div class="xray-stat" v-if="xrayStats.tunnel_today_up != null">
-                <div class="xray-stat-label">{{ trans.xrayTunnelTraffic || '隧道流量' }} · {{ trans.xrayTodayTotal || '今日累计' }} · {{ trans.xrayUplink || '上行' }}</div>
-                <div class="xray-stat-value net-up">{{ formatBytes(xrayStats.tunnel_today_up || 0) }}</div>
-              </div>
-              <div class="xray-stat" v-if="xrayStats.tunnel_month_down != null">
-                <div class="xray-stat-label">{{ trans.xrayTunnelTraffic || '隧道流量' }} · {{ trans.xrayMonthTotal || '当月累计' }} · {{ trans.xrayDownlink || '下行' }}</div>
-                <div class="xray-stat-value net-down">{{ formatBytes(xrayStats.tunnel_month_down || 0) }}</div>
-              </div>
-              <div class="xray-stat" v-if="xrayStats.tunnel_month_up != null">
-                <div class="xray-stat-label">{{ trans.xrayTunnelTraffic || '隧道流量' }} · {{ trans.xrayMonthTotal || '当月累计' }} · {{ trans.xrayUplink || '上行' }}</div>
-                <div class="xray-stat-value net-up">{{ formatBytes(xrayStats.tunnel_month_up || 0) }}</div>
-              </div>
-            </div>
-            <div class="xray-stats-row" v-if="xrayStats.today_total_down != null || xrayStats.today_total_up != null">
-              <div class="xray-stat" v-if="xrayStats.today_total_down != null">
-                <div class="xray-stat-label">{{ trans.xrayTodayTotalCombined || '今日总计' }} · {{ trans.xrayDownlink || '下行' }}</div>
-                <div class="xray-stat-value net-down">{{ formatBytes(xrayStats.today_total_down || 0) }}</div>
-              </div>
-              <div class="xray-stat" v-if="xrayStats.today_total_up != null">
-                <div class="xray-stat-label">{{ trans.xrayTodayTotalCombined || '今日总计' }} · {{ trans.xrayUplink || '上行' }}</div>
-                <div class="xray-stat-value net-up">{{ formatBytes(xrayStats.today_total_up || 0) }}</div>
-              </div>
-            </div>
+            <table class="xray-table" v-if="xrayStats.netdisk">
+              <thead><tr><th>网盘栈 · XHTTP 上下行分离 · 本月</th><th>下载</th><th>上传</th></tr></thead>
+              <tbody>
+                <tr><td>XHTTP（上行经 Cloudflare / 下行直连 VPS）</td><td>↓ {{ formatBytes(xrayStats.netdisk.xhttp.down || 0) }}</td><td>↑ {{ formatBytes(xrayStats.netdisk.xhttp.up || 0) }}</td></tr>
+              </tbody>
+            </table>
+            <table class="xray-table" v-if="xrayStats.netdisk">
+              <thead><tr><th>网盘栈 · HY2 备用 · 本月</th><th>下载</th><th>上传</th></tr></thead>
+              <tbody>
+                <tr><td>Hysteria2（UDP 8445）</td><td>↓ {{ formatBytes(xrayStats.netdisk.hy2.down || 0) }}</td><td>↑ {{ formatBytes(xrayStats.netdisk.hy2.up || 0) }}</td></tr>
+              </tbody>
+            </table>
+            <table class="xray-table" v-if="xrayStats.tunnel_latest || xrayStats.tunnel_down != null">
+              <thead><tr><th>隧道流量</th><th>下载</th><th>上传</th></tr></thead>
+              <tbody>
+                <tr v-if="xrayStats.tunnel_latest"><td>当前会话</td><td class="net-down">{{ formatBytes(xrayStats.tunnel_latest.down || 0) }}</td><td class="net-up">{{ formatBytes(xrayStats.tunnel_latest.up || 0) }}</td></tr>
+                <tr v-if="xrayStats.tunnel_down != null"><td>区间累计</td><td class="net-down">{{ formatBytes(xrayStats.tunnel_down || 0) }}</td><td class="net-up">{{ formatBytes(xrayStats.tunnel_up || 0) }}</td></tr>
+                <tr v-if="xrayStats.tunnel_today_down != null"><td>今日累计</td><td class="net-down">{{ formatBytes(xrayStats.tunnel_today_down || 0) }}</td><td class="net-up">{{ formatBytes(xrayStats.tunnel_today_up || 0) }}</td></tr>
+                <tr v-if="xrayStats.tunnel_month_down != null"><td>当月累计</td><td class="net-down">{{ formatBytes(xrayStats.tunnel_month_down || 0) }}</td><td class="net-up">{{ formatBytes(xrayStats.tunnel_month_up || 0) }}</td></tr>
+              </tbody>
+            </table>
+            <table class="xray-table" v-if="xrayStats.today_total_down != null || xrayStats.today_total_up != null">
+              <tbody>
+                <tr><td>今日总计</td><td class="net-down">{{ formatBytes(xrayStats.today_total_down || 0) }}</td><td class="net-up">{{ formatBytes(xrayStats.today_total_up || 0) }}</td></tr>
+              </tbody>
+            </table>
             <div class="xray-note" v-if="xrayStats.tunnel_latest || xrayStats.tunnel_down != null">{{ trans.xrayTunnelNote || '' }}</div>
             <div class="xray-bars" v-if="xrayHourlyBars.length > 0 && xrayHourlyBars.some(b => b.total > 0)">
               <div
