@@ -303,7 +303,9 @@ export async function handleXrayStatsGet(request, env, sys) {
   // 与区间累计同一逻辑；缺 iPhone 值的快照对不计入 iPhone。
   // 分协议自然月累计同理：nft 计数器在规则重建后清零，用正向差分累计；
   // 缺分协议值的快照对不计入该协议。
-  const mStart = monthStartSec(nowSec);
+  // 按设备/分协议自然月累计：改用东八区自然月（与隧道当月累计一致），
+  // 12 月 1 日 00:00（北京时间）即从零开始，不再等 UTC 08:00。
+  const mStart = shanghaiMonthStartSec(nowSec);
   const mBaseline = await env.DB.prepare(
     'SELECT ts, uplink, downlink, iphone_up, iphone_down, proto_hy2_in, proto_hy2_out, proto_tuic_in, proto_tuic_out, proto_anytls_in, proto_anytls_out, proto_trojan_in, proto_trojan_out, proto_netdisk_xhttp_in, proto_netdisk_xhttp_out, proto_netdisk_hy2_in, proto_netdisk_hy2_out FROM xray_stats WHERE server_id = ? AND ts < ? ORDER BY ts DESC LIMIT 1'
   ).bind(serverId, mStart).first();
