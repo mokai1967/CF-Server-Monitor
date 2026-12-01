@@ -206,6 +206,7 @@
                 <tr><td>TUIC</td><td>↓ {{ formatBytes(xrayStats.protocols.tuic.down || 0) }}</td><td>↑ {{ formatBytes(xrayStats.protocols.tuic.up || 0) }}</td></tr>
                 <tr><td>AnyTLS</td><td>↓ {{ formatBytes(xrayStats.protocols.anytls.down || 0) }}</td><td>↑ {{ formatBytes(xrayStats.protocols.anytls.up || 0) }}</td></tr>
                 <tr><td>Trojan</td><td>↓ {{ formatBytes(xrayStats.protocols.trojan.down || 0) }}</td><td>↑ {{ formatBytes(xrayStats.protocols.trojan.up || 0) }}</td></tr>
+                <tr v-if="xrayStats.naive"><td>NaiveProxy</td><td>↓ {{ formatBytes(xrayStats.naive.down || 0) }}</td><td>↑ {{ formatBytes(xrayStats.naive.up || 0) }}</td></tr>
               </tbody>
             </table>
             <div class="xray-note" v-if="xrayStats.protocols">{{ trans.xrayProtoNote || '' }}</div>
