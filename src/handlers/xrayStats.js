@@ -138,7 +138,7 @@ export async function ensureXrayStatsTable(db) {
   // 2026-11-23 新增列：分协议 nft 计数器（HY2/TUIC/AnyTLS/Trojan 各上下行）。
   // 2026-11-30 新增列：网盘栈 nft 计数器（XHTTP TCP 8445、HY2 UDP 8445 各上下行）。
   // 2026-12-01 新增列：网盘栈 Xray 分用户计数器（paul-netdisk=Mac、iphone-netdisk=iPhone 各上下行），用于按设备分时并入 Mac/iPhone。
-  for (const col of ['device_count INTEGER', 'monthly_tx INTEGER', 'tunnel_up INTEGER', 'tunnel_down INTEGER', 'iphone_up INTEGER', 'iphone_down INTEGER', 'proto_hy2_in INTEGER', 'proto_hy2_out INTEGER', 'proto_tuic_in INTEGER', 'proto_tuic_out INTEGER', 'proto_anytls_in INTEGER', 'proto_anytls_out INTEGER', 'proto_trojan_in INTEGER', 'proto_trojan_out INTEGER', 'proto_netdisk_xhttp_in INTEGER', 'proto_netdisk_xhttp_out INTEGER', 'proto_netdisk_hy2_in INTEGER', 'proto_netdisk_hy2_out INTEGER', 'nd_mac_up INTEGER', 'nd_mac_down INTEGER', 'nd_iphone_up INTEGER', 'nd_iphone_down INTEGER']) {
+  for (const col of ['device_count INTEGER', 'monthly_tx INTEGER', 'tunnel_up INTEGER', 'tunnel_down INTEGER', 'iphone_up INTEGER', 'iphone_down INTEGER', 'proto_hy2_in INTEGER', 'proto_hy2_out INTEGER', 'proto_tuic_in INTEGER', 'proto_tuic_out INTEGER', 'proto_anytls_in INTEGER', 'proto_anytls_out INTEGER', 'proto_trojan_in INTEGER', 'proto_trojan_out INTEGER', 'proto_netdisk_xhttp_in INTEGER', 'proto_netdisk_xhttp_out INTEGER', 'proto_netdisk_hy2_in INTEGER', 'proto_netdisk_hy2_out INTEGER', 'proto_naive_in INTEGER', 'proto_naive_out INTEGER', 'nd_mac_up INTEGER', 'nd_mac_down INTEGER', 'nd_iphone_up INTEGER', 'nd_iphone_down INTEGER']) {
     try {
       await db.prepare(`ALTER TABLE xray_stats ADD COLUMN ${col}`).run();
     } catch (_) {
@@ -198,6 +198,8 @@ export async function handleXrayStatsPost(request, env) {
   const protoNetdiskXhttpOut = protoNum(data.proto_netdisk_xhttp_out);
   const protoNetdiskHy2In = protoNum(data.proto_netdisk_hy2_in);
   const protoNetdiskHy2Out = protoNum(data.proto_netdisk_hy2_out);
+  const protoNaiveIn = protoNum(data.proto_naive_in);
+  const protoNaiveOut = protoNum(data.proto_naive_out);
   const ndMacUp = protoNum(data.nd_mac_up);
   const ndMacDown = protoNum(data.nd_mac_down);
   const ndIphoneUp = protoNum(data.nd_iphone_up);
@@ -209,8 +211,8 @@ export async function handleXrayStatsPost(request, env) {
   if (!server) return createNotFoundResponse('Server not found');
 
   await env.DB.prepare(
-    'INSERT OR REPLACE INTO xray_stats (server_id, ts, uplink, downlink, device_count, monthly_tx, tunnel_up, tunnel_down, iphone_up, iphone_down, proto_hy2_in, proto_hy2_out, proto_tuic_in, proto_tuic_out, proto_anytls_in, proto_anytls_out, proto_trojan_in, proto_trojan_out, proto_netdisk_xhttp_in, proto_netdisk_xhttp_out, proto_netdisk_hy2_in, proto_netdisk_hy2_out, nd_mac_up, nd_mac_down, nd_iphone_up, nd_iphone_down) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-  ).bind(serverId, ts, uplink, downlink, deviceCount, monthlyTx, tunnelUp, tunnelDown, iphoneUp, iphoneDown, protoHy2In, protoHy2Out, protoTuicIn, protoTuicOut, protoAnytlsIn, protoAnytlsOut, protoTrojanIn, protoTrojanOut, protoNetdiskXhttpIn, protoNetdiskXhttpOut, protoNetdiskHy2In, protoNetdiskHy2Out, ndMacUp, ndMacDown, ndIphoneUp, ndIphoneDown).run();
+    'INSERT OR REPLACE INTO xray_stats (server_id, ts, uplink, downlink, device_count, monthly_tx, tunnel_up, tunnel_down, iphone_up, iphone_down, proto_hy2_in, proto_hy2_out, proto_tuic_in, proto_tuic_out, proto_anytls_in, proto_anytls_out, proto_trojan_in, proto_trojan_out, proto_netdisk_xhttp_in, proto_netdisk_xhttp_out, proto_netdisk_hy2_in, proto_netdisk_hy2_out, proto_naive_in, proto_naive_out, nd_mac_up, nd_mac_down, nd_iphone_up, nd_iphone_down) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).bind(serverId, ts, uplink, downlink, deviceCount, monthlyTx, tunnelUp, tunnelDown, iphoneUp, iphoneDown, protoHy2In, protoHy2Out, protoTuicIn, protoTuicOut, protoAnytlsIn, protoAnytlsOut, protoTrojanIn, protoTrojanOut, protoNetdiskXhttpIn, protoNetdiskXhttpOut, protoNetdiskHy2In, protoNetdiskHy2Out, protoNaiveIn, protoNaiveOut, ndMacUp, ndMacDown, ndIphoneUp, ndIphoneDown).run();
 
   return createSuccessResponse({ ok: true, ts });
 }
@@ -318,20 +320,23 @@ export async function handleXrayStatsGet(request, env, sys) {
   // 12 月 1 日 00:00（北京时间）即从零开始，不再等 UTC 08:00。
   const mStart = shanghaiMonthStartSec(nowSec);
   const mBaseline = await env.DB.prepare(
-    'SELECT ts, uplink, downlink, iphone_up, iphone_down, proto_hy2_in, proto_hy2_out, proto_tuic_in, proto_tuic_out, proto_anytls_in, proto_anytls_out, proto_trojan_in, proto_trojan_out, proto_netdisk_xhttp_in, proto_netdisk_xhttp_out, proto_netdisk_hy2_in, proto_netdisk_hy2_out, nd_mac_up, nd_mac_down, nd_iphone_up, nd_iphone_down FROM xray_stats WHERE server_id = ? AND ts < ? ORDER BY ts DESC LIMIT 1'
+    'SELECT ts, uplink, downlink, iphone_up, iphone_down, proto_hy2_in, proto_hy2_out, proto_tuic_in, proto_tuic_out, proto_anytls_in, proto_anytls_out, proto_trojan_in, proto_trojan_out, proto_netdisk_xhttp_in, proto_netdisk_xhttp_out, proto_netdisk_hy2_in, proto_netdisk_hy2_out, proto_naive_in, proto_naive_out, nd_mac_up, nd_mac_down, nd_iphone_up, nd_iphone_down FROM xray_stats WHERE server_id = ? AND ts < ? ORDER BY ts DESC LIMIT 1'
   ).bind(serverId, mStart).first();
   const mRows = await env.DB.prepare(
-    'SELECT ts, uplink, downlink, iphone_up, iphone_down, proto_hy2_in, proto_hy2_out, proto_tuic_in, proto_tuic_out, proto_anytls_in, proto_anytls_out, proto_trojan_in, proto_trojan_out, proto_netdisk_xhttp_in, proto_netdisk_xhttp_out, proto_netdisk_hy2_in, proto_netdisk_hy2_out, nd_mac_up, nd_mac_down, nd_iphone_up, nd_iphone_down FROM xray_stats WHERE server_id = ? AND ts >= ? ORDER BY ts ASC LIMIT 5000'
+    'SELECT ts, uplink, downlink, iphone_up, iphone_down, proto_hy2_in, proto_hy2_out, proto_tuic_in, proto_tuic_out, proto_anytls_in, proto_anytls_out, proto_trojan_in, proto_trojan_out, proto_netdisk_xhttp_in, proto_netdisk_xhttp_out, proto_netdisk_hy2_in, proto_netdisk_hy2_out, proto_naive_in, proto_naive_out, nd_mac_up, nd_mac_down, nd_iphone_up, nd_iphone_down FROM xray_stats WHERE server_id = ? AND ts >= ? ORDER BY ts ASC LIMIT 5000'
   ).bind(serverId, mStart).all();
   const mSnaps = Array.isArray(mRows?.results) ? mRows.results : [];
   let macUp = 0, macDown = 0, iphoneUp = 0, iphoneDown = 0, hasIphone = false;
   let protoHy2Up = 0, protoHy2Down = 0, protoTuicUp = 0, protoTuicDown = 0;
   let protoAnytlsUp = 0, protoAnytlsDown = 0, protoTrojanUp = 0, protoTrojanDown = 0;
   let protoNetdiskXhttpUp = 0, protoNetdiskXhttpDown = 0, protoNetdiskHy2Up = 0, protoNetdiskHy2Down = 0;
+  let protoNaiveUp = 0, protoNaiveDown = 0;
   let hasProto = false;
   let hasNetdisk = false;
+  let hasNaive = false;
   const protoKeys = ['proto_hy2_in', 'proto_hy2_out', 'proto_tuic_in', 'proto_tuic_out', 'proto_anytls_in', 'proto_anytls_out', 'proto_trojan_in', 'proto_trojan_out'];
   const netdiskKeys = ['proto_netdisk_xhttp_in', 'proto_netdisk_xhttp_out', 'proto_netdisk_hy2_in', 'proto_netdisk_hy2_out'];
+  const naiveKeys = ['proto_naive_in', 'proto_naive_out'];
   const protoDiff = (prev, cur, key) => {
     if (prev == null || cur == null || prev[key] == null || cur[key] == null) return 0;
     return cur[key] >= prev[key] ? cur[key] - prev[key] : cur[key];
@@ -343,6 +348,7 @@ export async function handleXrayStatsGet(request, env, sys) {
     if (s.nd_iphone_up != null && s.nd_iphone_down != null) hasIphone = true;
     if (protoKeys.every((k) => s[k] != null)) hasProto = true;
     if (netdiskKeys.every((k) => s[k] != null)) hasNetdisk = true;
+    if (naiveKeys.every((k) => s[k] != null)) hasNaive = true;
     if (mPrev) {
       macUp += s.uplink >= mPrev.uplink ? s.uplink - mPrev.uplink : s.uplink;
       macDown += s.downlink >= mPrev.downlink ? s.downlink - mPrev.downlink : s.downlink;
@@ -362,6 +368,8 @@ export async function handleXrayStatsGet(request, env, sys) {
       protoNetdiskXhttpUp += protoDiff(mPrev, s, 'proto_netdisk_xhttp_out');
       protoNetdiskHy2Down += protoDiff(mPrev, s, 'proto_netdisk_hy2_in');
       protoNetdiskHy2Up += protoDiff(mPrev, s, 'proto_netdisk_hy2_out');
+      protoNaiveDown += protoDiff(mPrev, s, 'proto_naive_in');
+      protoNaiveUp += protoDiff(mPrev, s, 'proto_naive_out');
       // 网盘栈分用户并入按设备：Mac += paul-netdisk，iPhone += iphone-netdisk。
       // 分开累计（不用合并计数器），避免一方重启导致另一方被重复计。
       macUp += protoDiff(mPrev, s, 'nd_mac_up');
@@ -384,6 +392,7 @@ export async function handleXrayStatsGet(request, env, sys) {
     xhttp: { up: protoNetdiskXhttpUp, down: protoNetdiskXhttpDown },
     hy2: { up: protoNetdiskHy2Up, down: protoNetdiskHy2Down }
   } : null;
+  const naive = hasNaive ? { up: protoNaiveUp, down: protoNaiveDown } : null;
 
   return createSuccessResponse({
     server_id: serverId,
@@ -415,6 +424,7 @@ export async function handleXrayStatsGet(request, env, sys) {
     iphone_used_percent: iphoneUsedPercent,
     iphone_over_quota: iphoneOverQuota,
     protocols,
-    netdisk
+    netdisk,
+    naive
   });
 }
