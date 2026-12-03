@@ -370,12 +370,15 @@ export async function handleXrayStatsGet(request, env, sys) {
       protoNetdiskHy2Up += protoDiff(mPrev, s, 'proto_netdisk_hy2_out');
       protoNaiveDown += protoDiff(mPrev, s, 'proto_naive_in');
       protoNaiveUp += protoDiff(mPrev, s, 'proto_naive_out');
-      // 网盘栈分用户并入按设备：Mac += paul-netdisk，iPhone += iphone-netdisk。
+      // 网盘栈分用户并入按设备：Mac += paul-netdisk + iphone-netdisk。
+      // 注意：xiaomi 网盘节点实际是 Mac 在用（iPhone 没有网盘订阅），
+      // 它的流量绝不能算到 iPhone 头上，否则会误触发 iPhone 10GB 封禁
+      // （2026-12-03 已误封一次：Mac 看视频的流量被算成 iPhone）。
       // 分开累计（不用合并计数器），避免一方重启导致另一方被重复计。
       macUp += protoDiff(mPrev, s, 'nd_mac_up');
       macDown += protoDiff(mPrev, s, 'nd_mac_down');
-      iphoneUp += protoDiff(mPrev, s, 'nd_iphone_up');
-      iphoneDown += protoDiff(mPrev, s, 'nd_iphone_down');
+      macUp += protoDiff(mPrev, s, 'nd_iphone_up');
+      macDown += protoDiff(mPrev, s, 'nd_iphone_down');
     }
     mPrev = s;
   }
